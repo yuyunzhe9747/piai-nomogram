@@ -53,6 +53,14 @@ h1{font-size:27px;letter-spacing:-.5px;font-weight:500}
 @media(max-width:490px){.glucose-chart svg{max-height:160px}.glucose-chart svg text{font-size:10px}.classification-result .posterior{font-size:12px}}
 @media(max-width:370px){.fields-grid{grid-template-columns:1fr}.tabs button{font-size:10.5px}.tabs{gap:5px}}
 </style>
+<style>
+.profile-notes,.history-notes{margin:7px 0 0;color:#7d480f;background:#fff8e9;border-left:3px solid #d5a35d;padding:7px 10px;font-size:12px;line-height:1.5}
+.profile-notes[hidden]{display:none}.history-notes p{margin:0 0 2px;white-space:normal}
+.glucose-field input.value-outside{border-color:#bc771b;background:#fffaee}
+.glucose-field input.value-missing{color:#68747d;background:#f3f6f8;border-style:dashed}
+#result-notes,.history-notes{font-size:12px;padding:3px 0;color:#875222;background:none;border:none}
+#glucose-range{font-variant-numeric:tabular-nums}
+</style>
 </head>
 <body>
 <div class="shell screen-only" id="application">
@@ -62,8 +70,8 @@ h1{font-size:27px;letter-spacing:-.5px;font-weight:500}
   </header>
   <section class="intro"><p data-i18n="subtitle">Postoperative intra-abdominal infection after gastric cancer surgery.</p><div class="cohort" id="cohort"></div></section>
   <section class="trajectory-workflow" aria-labelledby="trajectory-heading">
-    <div class="step-heading"><div class="step-title"><div><h2 id="trajectory-heading" data-i18n="trajectoryTitle">Classify the 72-hour glucose trajectory</h2><p data-i18n="trajectorySubtitle">Enter all 13 glucose measurements in mmol/L, then classify the profile.</p></div></div><div class="trajectory-mode" aria-label="Trajectory input mode"><button type="button" id="mode-auto" aria-pressed="true" data-i18n="autoMode">13-point glucose profile</button><button type="button" id="mode-manual" aria-pressed="false" data-i18n="manualMode">Existing trajectory group</button></div></div>
-    <div id="trajectory-auto"><div class="trajectory-unavailable" id="trajectory-unavailable" hidden></div><div class="glucose-grid" id="glucose-grid"></div><div class="glucose-error" id="glucose-error" role="alert" hidden></div><div class="glucose-bottom"><div class="glucose-chart" id="glucose-chart"></div><div class="classification"><button type="button" class="primary" id="classify-button" data-i18n="classify">Classify glucose trajectory</button><div class="classification-result" id="classification-result" aria-live="polite"></div></div></div><div class="glucose-scope"><span id="glucose-range"></span></div></div>
+    <div class="step-heading"><div class="step-title"><div><h2 id="trajectory-heading" data-i18n="trajectoryTitle">Classify the 72-hour glucose trajectory</h2><p data-i18n="trajectorySubtitle">Use the original measurement slots. A blank or 0 means missing.</p></div></div><div class="trajectory-mode" aria-label="Trajectory input mode"><button type="button" id="mode-auto" aria-pressed="true" data-i18n="autoMode">13-point glucose profile</button><button type="button" id="mode-manual" aria-pressed="false" data-i18n="manualMode">Existing trajectory group</button></div></div>
+    <div id="trajectory-auto"><div class="trajectory-unavailable" id="trajectory-unavailable" hidden></div><div class="glucose-grid" id="glucose-grid"></div><div class="glucose-error" id="glucose-error" role="alert" hidden></div><div class="glucose-bottom"><div class="glucose-chart" id="glucose-chart"></div><div class="classification"><button type="button" class="primary" id="classify-button" data-i18n="classify">Classify glucose trajectory</button><div class="classification-result" id="classification-result" aria-live="polite"></div></div></div><div class="glucose-scope"><span id="glucose-range"></span></div><div class="profile-notes" id="profile-notes" role="status" hidden></div></div>
     <div class="trajectory-manual-note" id="trajectory-manual-note" data-i18n="manualNote" hidden>Use only a trajectory group already assigned by the same study model. Select the assigned group below.</div>
   </section>
   <main class="workspace">
@@ -87,7 +95,7 @@ h1{font-size:27px;letter-spacing:-.5px;font-weight:500}
       <div class="current-estimate">
         <div aria-live="polite"><div class="current-label" data-i18n="current">CURRENT ESTIMATE</div><div class="metric-row"><div class="risk" id="current-risk">—</div><div class="interval" id="current-interval"></div><div class="interval" id="current-points"></div></div></div>
         <div class="estimate-actions"><div class="estimate-status" id="estimate-status"></div></div>
-      </div>
+      </div><div class="profile-notes" id="result-notes" hidden></div>
       <section class="result-pane" aria-label="Upper results panel">
       <nav class="tabs" role="tablist" aria-label="Primary result views"><button type="button" id="tab-graph" role="tab" aria-controls="panel-graph" aria-selected="true" tabindex="0" data-tab="graph" data-i18n="graphTab">Graphical Summary</button><button type="button" id="tab-table" role="tab" aria-controls="panel-table" aria-selected="false" tabindex="-1" data-tab="table" data-i18n="tableTab">Numerical Summary</button><button type="button" id="tab-model" role="tab" aria-controls="panel-model" aria-selected="false" tabindex="-1" data-tab="model" data-i18n="modelTab">Model Summary</button></nav>
       <section class="tab-panel" id="panel-graph" role="tabpanel" aria-labelledby="tab-graph"><div class="view-heading"><div><h2 data-i18n="graphTitle">Predicted probability and 95% confidence interval</h2></div><span class="count" id="scenario-count"></span></div><div class="graph" id="comparison-graph"></div><details id="nomogram" class="nomogram"><summary data-i18n="pointScale">Nomogram</summary><div class="scale-wrap" id="scale-wrap"></div></details></section>
@@ -106,7 +114,7 @@ h1{font-size:27px;letter-spacing:-.5px;font-weight:500}
   <footer class="footer"><p data-i18n="research">For research use only. Calculations run in this browser.</p><p class="version" id="version"></p></footer>
 </div>
 <div class="print-report" id="print-report"></div><div class="toast" id="toast" role="status" hidden></div>
-<script id="model-data" type="application/json">{"version":"2026-12-14","endpoint":"PIAI","cohort":{"n":300,"events":69},"designOrder":["Intercept","traj72","Pre_WBC","POD3CRP","POD3ALB","PGSGA1","PGSGA2","Extent_of_resection"],"coefficients":[1.47808367395063,1.36203757679692,0.259765712771003,0.0169664690772742,-0.205331645964994,1.17739519386934,1.65632620930422,-1.01455254051432],"vcov":[[4.39982585431163,-0.137945695699724,-0.0452072434192546,-0.00106396796959764,-0.120907765523534,-0.103349799133724,-0.204614716050802,-0.000585190100408227],[-0.137945695699724,0.202971712569653,-0.00383604927793693,0.000212758770276977,0.00239451152803995,0.0447134303133268,0.038143606580537,-0.0163047268871712],[-0.0452072434192546,-0.00383604927793693,0.00962124343055056,2.30927695213545e-7,-0.000527669093052851,0.00327023525591347,0.0102862817159304,-0.00302515603011477],[-0.00106396796959764,0.000212758770276977,2.30927695213545e-7,0.0000130833976173158,-0.00000672995866708202,-0.0000260601247418047,0.0000715564509734084,-0.000184614665625751],[-0.120907765523534,0.00239451152803995,-0.000527669093052851,-0.00000672995866708202,0.00389856660509441,-0.000784184579136173,0.000697926060758573,0.000103359891913605],[-0.103349799133724,0.0447134303133268,0.00327023525591347,-0.0000260601247418047,-0.000784184579136173,0.165581124752555,0.107801565290098,-0.00634260527896084],[-0.204614716050802,0.038143606580537,0.0102862817159304,0.0000715564509734084,0.000697926060758573,0.107801565290098,0.246455850695008,-0.00582892681936183],[-0.000585190100408227,-0.0163047268871712,-0.00302515603011477,-0.000184614665625751,0.000103359891913605,-0.00634260527896084,-0.00582892681936183,0.139414630940752]],"variables":{"Pre_WBC":{"min":2.14,"max":14.07,"median":5.635},"POD3CRP":{"min":9.02,"max":325.86,"median":79.025},"POD3ALB":{"min":25,"max":41.3,"median":33}},"modelSummary":[{"term":"Intercept","beta":1.47808367395063,"se":2.09757618557983,"z":0.704662688350482,"p":0.481020176275767,"OR":4.38453542564634,"lower":0.0718560760252702,"upper":267.536887096186},{"term":"traj72","beta":1.36203757679692,"se":0.450523820202277,"z":3.02323099405795,"p":0.00250091265504471,"OR":3.9041401883096,"lower":1.6145029122488,"upper":9.44086907142424},{"term":"Pre_WBC","beta":0.259765712771003,"se":0.0980879372326208,"z":2.64829417459309,"p":0.00808990947613091,"OR":1.29662626810136,"lower":1.06984832755446,"upper":1.57147479304245},{"term":"POD3CRP","beta":0.0169664690772742,"se":0.00361709795517287,"z":4.69063024765756,"p":0.00000272364782231826,"OR":1.01711121707583,"lower":1.00992602677751,"upper":1.0243475269198},{"term":"POD3ALB","beta":-0.205331645964994,"se":0.0624385025852991,"z":-3.28854212486093,"p":0.00100707712594062,"OR":0.814377186712222,"lower":0.72057277508423,"upper":0.920393088900407},{"term":"PGSGA1","beta":1.17739519386934,"se":0.406916606631574,"z":2.89345574665958,"p":0.00381027979494408,"OR":3.24590821992352,"lower":1.46207008825325,"upper":7.20616628218858},{"term":"PGSGA2","beta":1.65632620930422,"se":0.496443199867828,"z":3.33638613590678,"p":0.00084875188365745,"OR":5.24002468554761,"lower":1.98043282082393,"upper":13.8645746608688},{"term":"Extent_of_resection","beta":-1.01455254051432,"se":0.373382686985822,"z":-2.71719224237316,"p":0.00658383538152529,"OR":0.36256462652287,"lower":0.174406035748351,"upper":0.753718802457851}],"glmSummary":{"coefficients":[{"term":"Intercept","beta":1.47808367395063,"se":2.09757618557983,"z":0.704662688350482,"p":0.481020176275767,"OR":4.38453542564634,"lower":0.0718560760252702,"upper":267.536887096186},{"term":"traj72","beta":1.36203757679692,"se":0.450523820202277,"z":3.02323099405795,"p":0.00250091265504471,"OR":3.9041401883096,"lower":1.6145029122488,"upper":9.44086907142424},{"term":"Pre_WBC","beta":0.259765712771003,"se":0.0980879372326208,"z":2.64829417459309,"p":0.00808990947613091,"OR":1.29662626810136,"lower":1.06984832755446,"upper":1.57147479304245},{"term":"POD3CRP","beta":0.0169664690772742,"se":0.00361709795517287,"z":4.69063024765756,"p":0.00000272364782231826,"OR":1.01711121707583,"lower":1.00992602677751,"upper":1.0243475269198},{"term":"POD3ALB","beta":-0.205331645964994,"se":0.0624385025852991,"z":-3.28854212486093,"p":0.00100707712594062,"OR":0.814377186712222,"lower":0.72057277508423,"upper":0.920393088900407},{"term":"PGSGA1","beta":1.17739519386934,"se":0.406916606631574,"z":2.89345574665958,"p":0.00381027979494408,"OR":3.24590821992352,"lower":1.46207008825325,"upper":7.20616628218858},{"term":"PGSGA2","beta":1.65632620930422,"se":0.496443199867828,"z":3.33638613590678,"p":0.00084875188365745,"OR":5.24002468554761,"lower":1.98043282082393,"upper":13.8645746608688},{"term":"Extent_of_resection","beta":-1.01455254051432,"se":0.373382686985822,"z":-2.71719224237316,"p":0.00658383538152529,"OR":0.36256462652287,"lower":0.174406035748351,"upper":0.753718802457851}],"nullDev":323.56580489823,"dev":224.536672405233,"df":292,"aic":240.536672405233},"scoring":{"baseLP":-7.64086657155144,"slope":0.0593826417704595},"trajectory":{"inputColumns":["POD0_glu","POD1_glu_1","POD1_glu_2","POD1_glu_3","POD1_glu_4","POD2_glu_1","POD2_glu_2","POD2_glu_3","POD2_glu_4","POD3_glu_1","POD3_glu_2","POD3_glu_3","POD3_glu_4"],"means":{"low":[8.34917545564721,7.97370152387438,7.65809600241678,7.40235889127441,7.20649019044726,7.07048989993534,6.99435801973866,6.9780945498572,7.02169949029096,7.12517284103996,7.28851460210418,7.51172477348364,7.79480335517832],"high":[11.4566843919679,11.2163267846663,11.0220306516212,10.8737959928326,10.7716228083004,10.7155110980247,10.7054608620055,10.7414721002427,10.8235448127364,10.9516789994866,11.1258746604933,11.3461317957564,11.612450405276]},"posteriorWeights":[0.173473102886876,0.207566089231651,0.234459250780308,0.254152587532848,0.266646099489271,0.271939786649576,0.270033649013764,0.260927686581835,0.24462189935379,0.221116287329626,0.190410850509345,0.152505588892947,0.107400502480432],"posteriorIntercept":-27.9076419101981,"decisionBoundary":0.5,"glucoseBounds":{"min":2.2,"max":22.1}}}</script>
+<script id="model-data" type="application/json">{"version":"2026-12-14","endpoint":"PIAI","cohort":{"n":300,"events":69},"designOrder":["Intercept","traj72","Pre_WBC","POD3CRP","POD3ALB","PGSGA1","PGSGA2","Extent_of_resection"],"coefficients":[1.47808367395063,1.36203757679692,0.259765712771003,0.0169664690772742,-0.205331645964994,1.17739519386934,1.65632620930422,-1.01455254051432],"vcov":[[4.39982585431163,-0.137945695699724,-0.0452072434192546,-0.00106396796959764,-0.120907765523534,-0.103349799133724,-0.204614716050802,-0.000585190100408227],[-0.137945695699724,0.202971712569653,-0.00383604927793693,0.000212758770276977,0.00239451152803995,0.0447134303133268,0.038143606580537,-0.0163047268871712],[-0.0452072434192546,-0.00383604927793693,0.00962124343055056,2.30927695213545e-7,-0.000527669093052851,0.00327023525591347,0.0102862817159304,-0.00302515603011477],[-0.00106396796959764,0.000212758770276977,2.30927695213545e-7,0.0000130833976173158,-0.00000672995866708202,-0.0000260601247418047,0.0000715564509734084,-0.000184614665625751],[-0.120907765523534,0.00239451152803995,-0.000527669093052851,-0.00000672995866708202,0.00389856660509441,-0.000784184579136173,0.000697926060758573,0.000103359891913605],[-0.103349799133724,0.0447134303133268,0.00327023525591347,-0.0000260601247418047,-0.000784184579136173,0.165581124752555,0.107801565290098,-0.00634260527896084],[-0.204614716050802,0.038143606580537,0.0102862817159304,0.0000715564509734084,0.000697926060758573,0.107801565290098,0.246455850695008,-0.00582892681936183],[-0.000585190100408227,-0.0163047268871712,-0.00302515603011477,-0.000184614665625751,0.000103359891913605,-0.00634260527896084,-0.00582892681936183,0.139414630940752]],"variables":{"Pre_WBC":{"min":2.14,"max":14.07,"median":5.635},"POD3CRP":{"min":9.02,"max":325.86,"median":79.025},"POD3ALB":{"min":25,"max":41.3,"median":33}},"modelSummary":[{"term":"Intercept","beta":1.47808367395063,"se":2.09757618557983,"z":0.704662688350482,"p":0.481020176275767,"OR":4.38453542564634,"lower":0.0718560760252702,"upper":267.536887096186},{"term":"traj72","beta":1.36203757679692,"se":0.450523820202277,"z":3.02323099405795,"p":0.00250091265504471,"OR":3.9041401883096,"lower":1.6145029122488,"upper":9.44086907142424},{"term":"Pre_WBC","beta":0.259765712771003,"se":0.0980879372326208,"z":2.64829417459309,"p":0.00808990947613091,"OR":1.29662626810136,"lower":1.06984832755446,"upper":1.57147479304245},{"term":"POD3CRP","beta":0.0169664690772742,"se":0.00361709795517287,"z":4.69063024765756,"p":0.00000272364782231826,"OR":1.01711121707583,"lower":1.00992602677751,"upper":1.0243475269198},{"term":"POD3ALB","beta":-0.205331645964994,"se":0.0624385025852991,"z":-3.28854212486093,"p":0.00100707712594062,"OR":0.814377186712222,"lower":0.72057277508423,"upper":0.920393088900407},{"term":"PGSGA1","beta":1.17739519386934,"se":0.406916606631574,"z":2.89345574665958,"p":0.00381027979494408,"OR":3.24590821992352,"lower":1.46207008825325,"upper":7.20616628218858},{"term":"PGSGA2","beta":1.65632620930422,"se":0.496443199867828,"z":3.33638613590678,"p":0.00084875188365745,"OR":5.24002468554761,"lower":1.98043282082393,"upper":13.8645746608688},{"term":"Extent_of_resection","beta":-1.01455254051432,"se":0.373382686985822,"z":-2.71719224237316,"p":0.00658383538152529,"OR":0.36256462652287,"lower":0.174406035748351,"upper":0.753718802457851}],"glmSummary":{"coefficients":[{"term":"Intercept","beta":1.47808367395063,"se":2.09757618557983,"z":0.704662688350482,"p":0.481020176275767,"OR":4.38453542564634,"lower":0.0718560760252702,"upper":267.536887096186},{"term":"traj72","beta":1.36203757679692,"se":0.450523820202277,"z":3.02323099405795,"p":0.00250091265504471,"OR":3.9041401883096,"lower":1.6145029122488,"upper":9.44086907142424},{"term":"Pre_WBC","beta":0.259765712771003,"se":0.0980879372326208,"z":2.64829417459309,"p":0.00808990947613091,"OR":1.29662626810136,"lower":1.06984832755446,"upper":1.57147479304245},{"term":"POD3CRP","beta":0.0169664690772742,"se":0.00361709795517287,"z":4.69063024765756,"p":0.00000272364782231826,"OR":1.01711121707583,"lower":1.00992602677751,"upper":1.0243475269198},{"term":"POD3ALB","beta":-0.205331645964994,"se":0.0624385025852991,"z":-3.28854212486093,"p":0.00100707712594062,"OR":0.814377186712222,"lower":0.72057277508423,"upper":0.920393088900407},{"term":"PGSGA1","beta":1.17739519386934,"se":0.406916606631574,"z":2.89345574665958,"p":0.00381027979494408,"OR":3.24590821992352,"lower":1.46207008825325,"upper":7.20616628218858},{"term":"PGSGA2","beta":1.65632620930422,"se":0.496443199867828,"z":3.33638613590678,"p":0.00084875188365745,"OR":5.24002468554761,"lower":1.98043282082393,"upper":13.8645746608688},{"term":"Extent_of_resection","beta":-1.01455254051432,"se":0.373382686985822,"z":-2.71719224237316,"p":0.00658383538152529,"OR":0.36256462652287,"lower":0.174406035748351,"upper":0.753718802457851}],"nullDev":323.56580489823,"dev":224.536672405233,"df":292,"aic":240.536672405233},"scoring":{"baseLP":-7.64086657155144,"slope":0.0593826417704595},"trajectory":{"inputColumns":["POD0_glu","POD1_glu_1","POD1_glu_2","POD1_glu_3","POD1_glu_4","POD2_glu_1","POD2_glu_2","POD2_glu_3","POD2_glu_4","POD3_glu_1","POD3_glu_2","POD3_glu_3","POD3_glu_4"],"means":{"low":[8.34917545564721,7.97370152387438,7.65809600241678,7.40235889127441,7.20649019044726,7.07048989993534,6.99435801973866,6.9780945498572,7.02169949029096,7.12517284103996,7.28851460210418,7.51172477348364,7.79480335517832],"high":[11.4566843919679,11.2163267846663,11.0220306516212,10.8737959928326,10.7716228083004,10.7155110980247,10.7054608620055,10.7414721002427,10.8235448127364,10.9516789994866,11.1258746604933,11.3461317957564,11.612450405276]},"posteriorWeights":[0.173473102886876,0.207566089231651,0.234459250780308,0.254152587532848,0.266646099489271,0.271939786649576,0.270033649013764,0.260927686581835,0.24462189935379,0.221116287329626,0.190410850509345,0.152505588892947,0.107400502480432],"posteriorIntercept":-27.9076419101981,"decisionBoundary":0.5,"glucoseBounds":{"min":2.2,"max":22.1},"partial":{"priorLogOdds":-1.75452608450017,"covariance":[[5.42429963509479,1.30728771231282,1.18025921772339,1.06239569845423,0.953697154505346,0.854163585876734,0.763794992568395,0.682591374580329,0.610552731912537,0.547679064565017,0.493970372537771,0.449426655830797,0.414047914444097],[1.30728771231282,5.17896567528155,1.09727629726162,1.00467493686984,0.920343141233944,0.844280910353923,0.776488244229781,0.716965142861518,0.665711606249135,0.622727634392631,0.588013227292006,0.56156838494726,0.543393107358394],[1.18025921772339,1.09727629726162,5.00254424059048,0.95360768909314,0.892922001386422,0.839668724598052,0.793847858728032,0.755459403776361,0.724503359743039,0.700979726628067,0.684888504431443,0.676229693153168,0.675003292793243],[1.06239569845423,1.00467493686984,0.95360768909314,4.89001240799639,0.871433734962779,0.840327028609123,0.815873836063149,0.798074157324858,0.78692799239425,0.782435341271324,0.784596203956081,0.79341058044852,0.808878470748642],[0.953697154505346,0.920343141233944,0.892922001386422,0.871433734962779,4.83669679483529,0.846255822387134,0.842566176235132,0.844809403507009,0.852985504202766,0.867094478322403,0.88713632586592,0.913111046833316,0.945018641224593],[0.854163585876734,0.844280910353923,0.839668724598052,0.840327028609123,0.846255822387134,4.83827355880436,0.87392487924398,0.895665142322814,0.922675895168588,0.954957137781304,0.99250887016096,1.03533109230756,1.0834238042211],[0.763794992568395,0.776488244229781,0.793847858728032,0.815873836063149,0.842566176235132,0.87392487924398,4.89076839796196,0.950641373772272,0.995999165291716,1.04602331964803,1.1007138368412,1.16007071687124,1.22409395973815],[0.682591374580329,0.716965142861518,0.755459403776361,0.798074157324858,0.844809403507009,0.895665142322814,0.950641373772272,4.99055655072765,1.07295531457215,1.14029302392257,1.21175122590664,1.28732992052437,1.36702910777575],[0.610552731912537,0.665711606249135,0.724503359743039,0.78692799239425,0.852985504202766,0.922675895168588,0.995999165291716,1.07295531457215,5.13436279588216,1.23776625060494,1.32562103735729,1.41710870326695,1.51222924833391],[0.547679064565017,0.622727634392631,0.700979726628067,0.782435341271324,0.867094478322403,0.954957137781304,1.04602331964803,1.14029302392257,1.23776625060494,5.31926145256739,1.44232327119313,1.54940706509896,1.65969438141262],[0.493970372537771,0.588013227292006,0.684888504431443,0.784596203956081,0.88713632586592,0.99250887016096,1.1007138368412,1.21175122590664,1.32562103735729,1.44232327119313,5.54267638028645,1.68422500602043,1.80942450701188],[0.449426655830797,0.56156838494726,0.676229693153168,0.79341058044852,0.913111046833316,1.03533109230756,1.16007071687124,1.28732992052437,1.41710870326695,1.54940706509896,1.68422500602043,5.8023809789036,1.96141962513169],[0.414047914444097,0.543393107358394,0.675003292793243,0.808878470748642,0.945018641224593,1.0834238042211,1.22409395973815,1.36702910777575,1.51222924833391,1.65969438141262,1.80942450701188,1.96141962513169,6.09649818864432]],"timeHours":[0,6,12,18,24,30,36,42,48,54,60,66,72],"method":"hlme • common covariance re-estimated with fixed original means and class priors"}}}</script>
 <script>
 "use strict";
 (() => {
@@ -157,47 +165,193 @@ function validateTrajectoryModel(){
 
 
 
- const bounds=trajectoryBounds();if(!Number.isFinite(bounds.min)||!Number.isFinite(bounds.max)||bounds.min>=bounds.max)throw new Error("Invalid glucose input limits.");return true;
+ const bounds=trajectoryBounds();if(!Number.isFinite(bounds.min)||!Number.isFinite(bounds.max)||bounds.min>=bounds.max)throw new Error("Invalid glucose input limits.");checkCovariance(tm);return true;
 }
 function trajectoryBounds(){return model.trajectory.glucoseBounds;}
 function glucoseValues(){return Array.from({length:13},(_,i)=>$("glucose-"+i)?.value??"");}
-function classifyTrajectory(glucose){
- if(!trajectoryAvailable)throw new Error(t("autoUnavailable"));const tm=model.trajectory,bounds=trajectoryBounds();if(!Array.isArray(glucose)||glucose.length!==13)throw new Error(t("glucoseRequired"));const y=glucose.map(value=>{if(value===null||value===undefined||typeof value==="boolean"||typeof value==="object"||String(value).trim()==="")throw new Error(t("glucoseRequired"));const number=Number(value);if(!Number.isFinite(number)||number<bounds.min||number>bounds.max)throw new Error(t("glucoseRequired"));return number;});
- const lp=tm.posteriorIntercept+y.reduce((sum,value,i)=>sum+value*tm.posteriorWeights[i],0);if(!Number.isFinite(lp))throw new Error("Invalid trajectory posterior logit.");const posteriorHigh=logistic(lp);return {traj72:posteriorHigh>=tm.decisionBoundary?1:0,group:posteriorHigh>=tm.decisionBoundary?1:0,posteriorLow:1-posteriorHigh,posteriorHigh,glucose:y};
-
-
+// Missing slots remain null. A literal zero is a sentinel, never an observed glucose.
+Object.assign(translations.en,{
+ trajectorySubtitle:"Enter the mean on the day of surgery and four readings per day on POD1–3. Leave missing slots blank or enter 0. Keep all 13 positions when pasting.",
+ glucoseRequired:"Enter at least one measured glucose value in mmol/L. A blank, 0 or NA means missing.",
+ glucoseInvalid:"Use positive values in mmol/L. For missing readings, leave the slot blank or enter 0 or NA.",
+ pasteError:"Paste 13 positions in order. Use empty cells, 0 or NA for missing readings. Check the previous entries before continuing.",
+ outsideHint:"Outside the study range of 2.2–22.1 mmol/L. Check values and units. The estimate involves extrapolation.",
+ partialHint:"Exploratory estimate. Only observed times were used. Performance with missing readings has not been validated.",
+ sparseHint:"A single reading cannot show change over time.",
+ earlyHint:"No POD3 reading. This cannot establish the full 72-hour pattern.",
+ extrapolated:"Extrapolated", exploratory:"Exploratory", usedCount:"readings used",
+ measured:"measured", zeroHint:"Blanks, 0 and NA are skipped.", reviewed:"Incomplete profile",
+ checks:"Calculation notes", partialTag:"Partial", fullTag:"Complete", researchOnly:"For research use only."
+});
+Object.assign(translations.zh,{
+ trajectorySubtitle:"依次填写手术日均值及术后第 1–3 天每天 4 次血糖。缺测可留空或填 0，批量粘贴请保留全部 13 个位置。",
+ glucoseRequired:"请至少输入一个实测血糖值。空白、0 和 NA 均按缺测处理。",
+ glucoseInvalid:"血糖请填写正数，单位为 mmol/L。缺测可留空、填 0 或 NA。",
+ pasteError:"请按顺序粘贴 13 个位置，缺测可用空单元格、0 或 NA。已保留原输入，请核对。",
+ outsideHint:"有读数超出建模队列范围（2.2–22.1 mmol/L）。请核对数值和单位，结果涉及外推。",
+ partialHint:"探索性估计。只使用实测时点，缺测情况下的预测表现尚未验证。",
+ sparseHint:"单次测量无法反映血糖变化。",earlyHint:"缺少 POD3 读数，无法确认完整的 72 小时变化。",
+ extrapolated:"范围外推",exploratory:"探索性估计",usedCount:"个时点参与计算",measured:"已测",zeroHint:"空白、0 和 NA 按缺测处理。", reviewed:"部分时点缺测",
+ checks:"计算说明",partialTag:"缺测",fullTag:"完整", researchOnly:"仅供研究使用。"
+});
+function estimateNote(y){
+ if(!y)return "";
+ const count=y.filter(Number.isFinite).length,flags=[];
+ if(count<13)flags.push(t("exploratory")+" · "+count+"/13");
+ if(y.some(outside))flags.push(t("extrapolated"));
+ return flags.join(" · ");
 }
+const outside=v=>v!==null&&Number.isFinite(v)&&(v<trajectoryBounds().min||v>trajectoryBounds().max);
+function reading(v) {
+ if(v===null||v===undefined)return null;
+ if(typeof v!=="string"&&typeof v!=="number")return NaN;
+ const s=String(v).trim();
+ if(!s||/^NA$/i.test(s)||/^(?:0+(?:\.0*)?|\.0+)$/.test(s))return null;
+ if(typeof v==="string"&&!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s))return NaN;
+ const n=Number(s);
+ return n>0&&Number.isFinite(n)?n:NaN;
+}
+// Solve V_OO w = mu_high,O - mu_low,O by Cholesky decomposition.
+// Shared covariance, common grid. Marginalize missing dimensions before solving.
+function observedWeights(V,ix,delta){
+ const n=ix.length,L=Array.from({length:n},()=>Array(n).fill(0));
+ const a=Array(n),w=Array(n);
+ for(let i=0;i<n;i++){
+  for(let j=0;j<=i;j++){
+   let r=V[ix[i]][ix[j]];
+   for(let k=0;k<j;k++)r-=L[i][k]*L[j][k];
+   if(!Number.isFinite(r)||(i===j&&r<=0))throw Error("Invalid trajectory covariance");
+   L[i][j]=i===j?Math.sqrt(r):r/L[j][j];
+  }
+  let rhs=delta[i];for(let j=0;j<i;j++)rhs-=L[i][j]*a[j];
+  a[i]=rhs/L[i][i];
+ }
+ for(let i=n-1;i>=0;i--){
+  let rhs=a[i];for(let j=i+1;j<n;j++)rhs-=L[j][i]*w[j];
+  w[i]=rhs/L[i][i];
+ }
+ return w;
+}
+function checkCovariance(tm){
+ const ext=tm.partial, v=ext?.covariance;
+ if(!Array.isArray(v)||v.length!==13||!Number.isFinite(ext.priorLogOdds)||!v.every(r=>Array.isArray(r)&&r.length===13&&r.every(Number.isFinite)))throw Error("Missing covariance");
+ const ix=Array.from({length:13},(_,i)=>i);
+ if(ix.some(i=>ix.some(j=>Math.abs(v[i][j]-v[j][i])>1e-9||ext.timeHours[i]!==6*i)))throw Error("Invalid covariance grid");
+ observedWeights(v,ix,ix.map(i=>tm.means.high[i]-tm.means.low[i]));
+}
+function classifyTrajectory(glucose){
+ if(!trajectoryAvailable)throw Error(t("autoUnavailable"));
+ if(!Array.isArray(glucose)||glucose.length!==13)throw Error(t("pasteError"));
+ const y=Array.from(glucose,reading),tm=model.trajectory;
+ if(y.some(Number.isNaN))throw Error(t("glucoseInvalid"));
+ const ix=y.flatMap((v,i)=>v===null?[]:[i]);
+ if(!ix.length)throw Error(t("glucoseRequired"));
+ let lp;
+ if(ix.length===13){
+  lp=tm.posteriorIntercept+y.reduce((s,v,i)=>s+v*tm.posteriorWeights[i],0);
+ }else{
+  const {low,high}=tm.means;
+  const w=observedWeights(tm.partial.covariance,ix,ix.map(i=>high[i]-low[i]));
+  lp=ix.reduce((s,i,j)=>s+(y[i]-(low[i]+high[i])/2)*w[j],tm.partial.priorLogOdds);
+ }
+ if(!Number.isFinite(lp))throw Error(t("glucoseInvalid"));
+ const posteriorHigh=logistic(lp),group=Number(posteriorHigh>=tm.decisionBoundary);
+ return {traj72:group,group,posteriorLow:1-posteriorHigh,posteriorHigh,glucose:y,
+  observedCount:ix.length,missingIndices:y.flatMap((v,i)=>v===null?[i]:[]),
+  outsideStudyRange:y.some(outside),method:ix.length<13?"observed_lcmm":"original_13"};
+}
+function profileFlags(y){
+ if(!y)return [];
+ const count=y.filter(Number.isFinite).length, flags=[];
+ if(count&&count<13)flags.push(t("partialHint"));
+ if(count===1)flags.push(t("sparseHint"));
+ if(count>0&&count<13&&!y.slice(9).some(Number.isFinite))flags.push(t("earlyHint"));
+ if(y.some(outside))flags.push(t("outsideHint"));
+ return flags;
+}
+function renderCoverage(){
+ const y=glucoseValues().map(reading),n=y.filter(Number.isFinite).length;
+ y.forEach((v,i)=>{
+  const el=$("glucose-"+i);
+  el.classList.toggle("value-outside",outside(v));
+  el.classList.toggle("value-missing",v===null&&el.value.trim()!=="");
+ });
+ $("glucose-range").textContent=n+"/13 "+t("usedCount")+"  ·  "+t("zeroHint");
+ const notes=$("profile-notes");
+ notes.textContent=(trajectoryClassification?profileFlags(y):y.some(outside)?[t("outsideHint")]:[]).join(" ");
+ notes.hidden=!notes.textContent;
+}
+
+
+
+
+
 function renderGlucoseChart(){
- const values=glucoseValues().map(value=>String(value).trim()===""?null:Number(value)),tm=model.trajectory,bounds=trajectoryBounds(),valid=values.map(value=>Number.isFinite(value)&&value>=bounds.min&&value<=bounds.max?value:null),w=Math.min(720,Math.max(298,$("glucose-chart").clientWidth||720)),h=154,left=40,right=17,top=16,bottom=31,plotW=w-left-right,plotH=h-top-bottom,referenceLow=tm?.means?.low??tm?.meanLow,referenceHigh=tm?.means?.high??tm?.meanHigh,hasEntered=valid.some(value=>value!==null),available=[...valid.filter(value=>value!==null),...(trajectoryAvailable&&hasEntered?referenceLow:[]),...(trajectoryAvailable&&hasEntered?referenceHigh:[])],ymax=Math.max(12,...available.map(value=>value+1)),ymin=Math.max(0,Math.min(4,...available.map(value=>value-1))),x=i=>left+i*plotW/12,y=v=>top+(ymax-v)*plotH/(ymax-ymin);
+ const values=glucoseValues().map(reading),tm=model.trajectory,valid=values.map(v=>Number.isFinite(v)?v:null),w=Math.min(720,Math.max(298,$("glucose-chart").clientWidth||720)),h=154,left=40,right=17,top=16,bottom=31,plotW=w-left-right,plotH=h-top-bottom,referenceLow=tm?.means?.low??tm?.meanLow,referenceHigh=tm?.means?.high??tm?.meanHigh,hasEntered=valid.some(value=>value!==null),available=[...valid.filter(value=>value!==null),...(trajectoryAvailable&&hasEntered?referenceLow:[]),...(trajectoryAvailable&&hasEntered?referenceHigh:[])],ymax=Math.max(12,...available.map(value=>value+1)),ymin=Math.max(0,Math.min(4,...available.map(value=>value-1))),x=i=>left+i*plotW/12,y=v=>top+(ymax-v)/(ymax-ymin)*plotH;
  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+escapeText(t("glucoseAxis"))+'"><g font-family="Arial,Microsoft YaHei,sans-serif">';for(let i=0;i<4;i++){const v=ymin+(ymax-ymin)*i/3,py=y(v);svg+='<line x1="'+left+'" x2="'+(w-right)+'" y1="'+py+'" y2="'+py+'" stroke="#e4ecef"/><text x="'+(left-7)+'" y="'+(py+3)+'" text-anchor="end" font-size="10" fill="#738893">'+v.toFixed(1)+'</text>';}
  if(trajectoryAvailable&&hasEntered){for(const [mean,color] of [[referenceLow,"#b0b7bd"],[referenceHigh,"#87939d"]])svg+='<polyline points="'+mean.map((v,i)=>x(i)+","+y(v)).join(" ")+'" fill="none" stroke="'+color+'" stroke-dasharray="4 4" stroke-width="1.4"/>';}
  for(const [i,day]of [[0,"POD0"],[2.5,"POD1"],[6.5,"POD2"],[10.5,"POD3"]])svg+='<text x="'+x(i)+'" y="'+(h-7)+'" text-anchor="middle" font-size="10" fill="#738893">'+day+'</text>';
  for(let i=0;i<13;i++){if(valid[i]===null)continue;if(i>0&&valid[i-1]!==null)svg+='<line x1="'+x(i-1)+'" x2="'+x(i)+'" y1="'+y(valid[i-1])+'" y2="'+y(valid[i])+'" stroke="#28577d" stroke-width="2"/>';svg+='<circle cx="'+x(i)+'" cy="'+y(valid[i])+'" r="3.2" fill="#28577d" stroke="#fff" stroke-width="1"/>';}
  svg+='<text x="'+left+'" y="10" font-size="9" fill="#737b83">'+escapeText(t("glucoseAxis"))+'</text></g></svg>';$("glucose-chart").innerHTML=svg+(trajectoryAvailable&&hasEntered?'<div class="glucose-legend"><span><i class="legend-mark"></i>'+t("profile")+'</span><span><i class="legend-mark low"></i>'+t("referenceLow")+'</span><span><i class="legend-mark high"></i>'+t("referenceHigh")+'</span></div>':"");
 }
-function renderTrajectoryStatus(){
+function renderTrajectoryStatus(){renderCoverage();
  $("traj72").disabled=trajectoryMode==="auto";$("trajectory-input-help").textContent=trajectoryMode==="auto"?t("autoAssigned"):t("trajectoryHelp");$("trajectory-input-help").classList.toggle("auto-group-note",trajectoryMode==="auto");
  if(trajectoryMode==="auto"&&trajectoryClassification){const c=trajectoryClassification;$("classification-result").innerHTML=t("assigned")+': <strong>'+t(c.group?"high":"low")+'</strong><br><span class="posterior">'+t("posterior")+': '+t("lowShort")+' '+pct(c.posteriorLow)+' / '+t("highShort")+' '+pct(c.posteriorHigh)+'</span>'+(syntheticProfile?'<br><span class="posterior">'+t("synthetic")+'</span>':"");}else{$("classification-result").textContent="";}
 }
-function glucoseChanged(){trajectoryClassification=null;for(let i=0;i<13;i++)$("glucose-"+i).removeAttribute("aria-invalid");syntheticProfile=false;$("glucose-error").hidden=true;if(trajectoryMode==="auto")$("traj72").value="";markDirty();renderTrajectoryStatus();renderGlucoseChart();if(trajectoryMode==="auto"&&glucoseValues().every(x=>x.trim()!==""&&Number(x)>=trajectoryBounds().min&&Number(x)<=trajectoryBounds().max))classifyUI();}
-function classifyUI(){try{trajectoryClassification=classifyTrajectory(glucoseValues());$("traj72").value=String(trajectoryClassification.group);$("glucose-error").hidden=true;for(let i=0;i<13;i++)$("glucose-"+i).removeAttribute("aria-invalid");markDirty();renderTrajectoryStatus();}catch(error){trajectoryClassification=null;$("traj72").value="";$("glucose-error").textContent=error.message;$("glucose-error").hidden=false;const bounds=trajectoryBounds();for(let i=0;i<13;i++){const control=$("glucose-"+i),v=Number(control.value);if(!control.value.trim()||!Number.isFinite(v)||v<bounds.min||v>bounds.max)control.setAttribute("aria-invalid","true");}markDirty();renderTrajectoryStatus();}}
+function glucoseChanged(){
+ trajectoryClassification=null;
+ for(let i=0;i<13;i++)$("glucose-"+i).removeAttribute("aria-invalid");
+ syntheticProfile=false;$("glucose-error").hidden=true;
+ if(trajectoryMode==="auto")$("traj72").value="";
+ markDirty();renderTrajectoryStatus();renderGlucoseChart();
+ if(trajectoryMode==="auto"&&glucoseValues().every(x=>Number.isFinite(reading(x))))classifyUI();
+}
+function glucoseError(key){
+ const el=$("glucose-error");el.dataset.key=key;el.textContent=t(key);el.hidden=false;
+}
+function classifyUI(){
+ if(!$("glucose-error").hidden&&$("glucose-error").dataset.key==="pasteError")return;
+ try{
+  trajectoryClassification=classifyTrajectory(glucoseValues());
+  $("traj72").value=String(trajectoryClassification.group);$("glucose-error").hidden=true;
+  for(let i=0;i<13;i++)$("glucose-"+i).removeAttribute("aria-invalid");
+ }catch(error){
+  trajectoryClassification=null;$("traj72").value="";
+  const bad=glucoseValues().map(reading).map(Number.isNaN);
+  glucoseError(bad.some(Boolean)?"glucoseInvalid":error.message===t("glucoseRequired")?"glucoseRequired":"autoUnavailable");
+  bad.forEach((b,i)=>{if(b)$("glucose-"+i).setAttribute("aria-invalid","true");});
+ }
+ markDirty();renderTrajectoryStatus();
+}
+
 function setTrajectoryMode(mode){if(trajectoryMode===mode)return;trajectoryMode=mode;if(mode==="manual")$("traj72").value="";$("trajectory-auto").hidden=mode!=="auto";$("trajectory-manual-note").hidden=mode!=="manual";$("mode-auto").setAttribute("aria-pressed",String(mode==="auto"));$("mode-manual").setAttribute("aria-pressed",String(mode==="manual"));if(mode==="auto")$("traj72").value=trajectoryClassification?String(trajectoryClassification.group):"";markDirty();renderTrajectoryStatus();renderGlucoseChart();}
 function glucoseDisplayLabel(index){return index===0?t("meanLabel"):(lang==="zh"?"第"+((index-1)%4+1)+"次":t("readingLabel")+" "+((index-1)%4+1));}
 function initializeTrajectory(){
  trajectoryAvailable=validateTrajectoryModel();const bounds=trajectoryBounds();
- const makeField=i=>'<div class="glucose-field"><label for="glucose-'+i+'">'+escapeText(glucoseDisplayLabel(i))+'</label><input id="glucose-'+i+'" type="number" autocomplete="off" inputmode="decimal" step="any" min="'+bounds.min+'" max="'+bounds.max+'" aria-label="'+escapeText(glucoseLabels[lang][i])+' glucose (mmol/L)"></div>';
+ const makeField=i=>'<div class="glucose-field"><label for="glucose-'+i+'">'+escapeText(glucoseDisplayLabel(i))+'</label><input id="glucose-'+i+'" type="text" autocomplete="off" inputmode="decimal" spellcheck="false" aria-describedby="glucose-range profile-notes" aria-label="'+escapeText(glucoseLabels[lang][i])+' glucose (mmol/L)"></div>';
  $("glucose-grid").innerHTML=[{day:0,indexes:[0]},{day:1,indexes:[1,2,3,4]},{day:2,indexes:[5,6,7,8]},{day:3,indexes:[9,10,11,12]}].map(group=>'<fieldset class="day-group"><legend data-glucose-day="'+group.day+'">'+(group.day===0?escapeText(t("glucoseDay0")):"POD"+group.day)+'</legend><div class="group-fields">'+group.indexes.map(makeField).join("")+'</div></fieldset>').join("");
  for(let i=0;i<13;i++)$("glucose-"+i).addEventListener("input",glucoseChanged);$("classify-button").disabled=!trajectoryAvailable;$("trajectory-unavailable").hidden=trajectoryAvailable;$("trajectory-unavailable").textContent=t("autoUnavailable");$("mode-auto").addEventListener("click",()=>setTrajectoryMode("auto"));$("mode-manual").addEventListener("click",()=>setTrajectoryMode("manual"));$("classify-button").addEventListener("click",classifyUI);renderTrajectoryStatus();renderGlucoseChart();
- $("glucose-0").addEventListener("paste",event=>{
-   const raw=event.clipboardData?.getData("text/plain")?.trim()||"";
-   if(!/[\s,，;；]/.test(raw))return;
-   event.preventDefault();
-   const a=raw.replace(/\r\n/g,"\n").split(/[,，;；\t\r\n]/).flatMap(s=>s.trim().split(/ +/));
-   if(a.length!==13||!a.every(x=>/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(x))){
-     for(let i=0;i<13;i++)$("glucose-"+i).value="";glucoseChanged();$("glucose-error").textContent=t("pasteError");$("glucose-error").hidden=false;return;
-   }
-   a.forEach((x,i)=>$("glucose-"+i).value=x);glucoseChanged();
+$("glucose-0").addEventListener("paste",event=>{
+  const raw=(event.clipboardData?.getData("text/plain")??"").replace(/\r\n?/g,"\n");
+  if(!/[,，;；\t\n]/.test(raw)&&!/\s/.test(raw.trim()))return;
+  event.preventDefault();
+  function splitRow(s){return /[,，;；\t]/.test(s)?s.split(/[,，;；\t]/).map(x=>x.trim()):s.trim().split(/ +/);}
+  // Remove the clipboard's final line break only if the grid already has all 13 positions.
+  const rows=raw.split("\n");
+  if(rows.at(-1)===""&&rows.slice(0,-1).flatMap(splitRow).length===13)rows.pop();
+  const vals=rows.flatMap(splitRow);
+  if(vals.length!==13||vals.map(reading).some(Number.isNaN)){trajectoryClassification=null;$("traj72").value="";markDirty();renderTrajectoryStatus();glucoseError("pasteError");return;}
+  vals.forEach((v,i)=>$("glucose-"+i).value=v);glucoseChanged();
  });
+
+
+
+
+
+
+
+
+
 }
 function normalize(input){
  const out={},errors={};
@@ -216,18 +370,18 @@ function resetAll(){for(const field of fields)$(field).value="";for(let i=0;i<13
 function estimate(event){
  event?.preventDefault();try{
   if(trajectoryMode==="auto"&&!trajectoryClassification){classifyUI();if(trajectoryClassification===null){const error=new Error(t("classifyFirst"));error.trajectoryError=true;error.fieldErrors={traj72:"classifyFirst"};throw error;}}
-  const result=predict(inputs());clearErrors();current={...result,kind:"calculated",glucose:trajectoryMode==="auto"?[...trajectoryClassification.glucose]:null,trajectoryMethod:trajectoryMode,posteriorHigh:trajectoryMode==="auto"?trajectoryClassification.posteriorHigh:null};
+  const result=predict(inputs());clearErrors();current={...result,kind:"calculated",glucose:trajectoryMode==="auto"?[...trajectoryClassification.glucose]:null,trajectoryMethod:trajectoryMode==="manual"?"manual":trajectoryClassification.method,observedCount:trajectoryMode==="manual"?null:trajectoryClassification.observedCount,outsideStudyRange:trajectoryMode==="auto"&&trajectoryClassification.outsideStudyRange,posteriorHigh:trajectoryMode==="auto"?trajectoryClassification.posteriorHigh:null};
   const signature=JSON.stringify({input:current.input,glucose:current.glucose}),existing=history.findIndex(record=>record.signature===signature);
   if(existing>=0){history[existing]={...current,input:{...current.input},id:history[existing].id,signature};}else{history.push({...current,input:{...current.input},id:nextId++,signature});}
   dirty=false;renderCurrent();renderHistory();
  }catch(error){current=null;dirty=true;showErrors(error);renderCurrent();}
 }
 function markDirty(){dirty=true;clearErrors();renderCurrent();}
-function renderCurrent(){const valid=current&&!dirty;$("current-risk").innerHTML=valid?pct(current.probability).slice(0,-1)+'<span class="risk-unit">%</span>':"—";$("current-interval").innerHTML=valid?'<span>'+t("interval")+'</span><br><strong>'+pct(current.lower)+'–'+pct(current.upper)+'</strong>':"";$("estimate-status").textContent=dirty?t("dirty"):!current?"":current.kind==="example"?t("exampleStatus"):t("updated");$("estimate-status").classList.toggle("dirty",dirty);$("current-points").innerHTML=valid?"<span>"+t("pointsLabel")+"</span><br><strong>"+current.points.toFixed(1)+"</strong>":"";drawScale(valid?current:null);}
-function label(record){return record.kind==="example"?t("example")+(record.id?" "+String(record.id).padStart(2,"0"):""):t("scenario")+" "+String(record.id).padStart(2,"0");}
+function renderCurrent(){const valid=current&&!dirty;$("current-risk").innerHTML=valid?pct(current.probability).slice(0,-1)+'<span class="risk-unit">%</span>':"—";$("current-interval").innerHTML=valid?'<span>'+t("interval")+'</span><br><strong>'+pct(current.lower)+'–'+pct(current.upper)+'</strong>':"";$("estimate-status").textContent=dirty?t("dirty"):!current?"":current.kind==="example"?t("exampleStatus"):t("updated");$("estimate-status").classList.toggle("dirty",dirty);$("current-points").innerHTML=valid?"<span>"+t("pointsLabel")+"</span><br><strong>"+current.points.toFixed(1)+"</strong>":"";drawScale(valid?current:null);const notice=$("result-notes");notice.textContent=valid?estimateNote(current.glucose):"";notice.hidden=!notice.textContent;}
+function label(record){const name= record.kind==="example"?t("example")+(record.id?" "+String(record.id).padStart(2,"0"):""):t("scenario")+" "+String(record.id).padStart(2,"0");return name+(record.observedCount&&record.observedCount<13?" · "+record.observedCount+"/13":"")+(record.outsideStudyRange?" *":"");}
 function shortDetail(record){return (record.input.traj72===1?t("highShort"):t("lowShort"))+" / PG-SGA "+["<4","4–8","≥9"][record.input.PGSGA];}
 function buildSVG(records,width=1000,publication=false){
- const mobile=!publication&&width<620,w=Math.max(320,width),marginLeft=mobile?17:132,marginRight=mobile?17:205,plotWidth=w-marginLeft-marginRight,top=mobile?24:42,rowHeight=mobile?82:57,plotHeight=mobile?records.length*rowHeight+28:Math.max(139,records.length*rowHeight+22),axisY=top+plotHeight,height=axisY+51,font='Arial, Microsoft YaHei, sans-serif',uid=++svgSequence,titleId="forest-title-"+uid,descId="forest-desc-"+uid;
+ const mobile=!publication&&width<620,w=Math.max(320,width),marginLeft=mobile?17:132,marginRight=mobile?17:205,plotWidth=w-marginLeft-marginRight,top=mobile?24:42,rowHeight=mobile?82:57,plotHeight=mobile?records.length*rowHeight+28:Math.max(139,records.length*rowHeight+22),axisY=top+plotHeight,flagText=[records.some(r=>r.observedCount>0&&r.observedCount<13)?(lang==="zh"?"n/13 为实测时点数，缺测结果仅供探索。":"n/13 = observed readings. Partial profiles are exploratory."):"", records.some(r=>r.outsideStudyRange)?"* "+t("extrapolated"):""].filter(Boolean).join("   "),height=axisY+51+(flagText?23:0),font='Arial, Microsoft YaHei, sans-serif',uid=++svgSequence,titleId="forest-title-"+uid,descId="forest-desc-"+uid;
  let svg='<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="'+titleId+' '+descId+'" viewBox="0 0 '+w+' '+height+'" width="'+w+'" height="'+height+'"><title id="'+titleId+'">'+escapeText(t("graphTitle"))+'</title><desc id="'+descId+'">'+escapeText(t("ciNote"))+'</desc><rect width="100%" height="100%" fill="#ffffff"/><g font-family="'+font+'">';
  if(!mobile)svg+='<text x="5" y="20" font-size="11" fill="#737b83">'+escapeText(t("scenarioHeader"))+'</text><text x="'+(w-8)+'" y="20" text-anchor="end" font-size="11" fill="#737b83">'+escapeText(t("estimateCI"))+'</text>';
  svg+='<rect x="'+marginLeft+'" y="'+top+'" width="'+plotWidth+'" height="'+plotHeight+'" fill="#ffffff" stroke="#c5cbd1" stroke-width="1"/>';
@@ -235,9 +389,9 @@ function buildSVG(records,width=1000,publication=false){
  for(const fraction of [.25,.5,.75]){const y=top+plotHeight*fraction;svg+='<line x1="'+marginLeft+'" x2="'+(w-marginRight)+'" y1="'+y+'" y2="'+y+'" stroke="#f0f3f5" stroke-width="1"/>';}
  records.forEach((record,i)=>{const base=top+10+i*rowHeight,y=mobile?base+43:top+plotHeight*(i+1)/(records.length+1),x=marginLeft+record.probability*plotWidth,lo=marginLeft+record.lower*plotWidth,hi=marginLeft+record.upper*plotWidth,color=i%2===0?"#477faf":"#343a40",estimate=record.probability.toFixed(3)+" ("+record.lower.toFixed(3)+"–"+record.upper.toFixed(3)+")";if(mobile){svg+='<text x="6" y="'+(base+8)+'" font-size="12" fill="#27313a" font-weight="600">'+escapeText(label(record))+'</text><text x="'+(w-6)+'" y="'+(base+8)+'" text-anchor="end" font-size="11" fill="#3c4954">'+estimate+'</text>';}else{svg+='<text x="5" y="'+(y-1)+'" font-size="12" fill="#27313a" font-weight="600">'+escapeText(label(record))+'</text><text x="5" y="'+(y+17)+'" font-size="10" fill="#8a9096">'+escapeText(shortDetail(record))+'</text><text x="'+(w-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="#3c4954">'+estimate+'</text>';}
   svg+='<line x1="'+lo+'" x2="'+hi+'" y1="'+y+'" y2="'+y+'" stroke="'+color+'" stroke-width="2.2"/><line x1="'+lo+'" x2="'+lo+'" y1="'+(y-4)+'" y2="'+(y+4)+'" stroke="'+color+'" stroke-width="1.5"/><line x1="'+hi+'" x2="'+hi+'" y1="'+(y-4)+'" y2="'+(y+4)+'" stroke="'+color+'" stroke-width="1.5"/><rect x="'+(x-3.5)+'" y="'+(y-3.5)+'" width="7" height="7" fill="'+color+'" stroke="#ffffff" stroke-width=".6"/>';
- });svg+='<text x="'+(marginLeft+plotWidth/2)+'" y="'+(axisY+42)+'" text-anchor="middle" font-size="11" font-weight="600" fill="#4e6472">'+escapeText(t("probability"))+'</text></g></svg>';return svg;
+ });svg+='<text x="'+(marginLeft+plotWidth/2)+'" y="'+(axisY+42)+'" text-anchor="middle" font-size="11" font-weight="600" fill="#4e6472">'+escapeText(t("probability"))+'</text>'+(flagText?'<text x="6" y="'+(axisY+62)+'" fill="#875222" font-size="'+(mobile?8:11)+'">'+escapeText(mobile?[records.some(r=>r.observedCount>0&&r.observedCount<13)?t("exploratory"):"",records.some(r=>r.outsideStudyRange)?"* "+t("extrapolated"):""].filter(Boolean).join(" · "):flagText)+'</text>':'')+'</g>'+(publication&&records.some(r=>profileFlags(r.glucose).length)?'<desc>'+escapeText(records.map(r=>label(r)+' '+profileFlags(r.glucose).join(' ')).join(' / '))+'</desc>':'')+'</svg>';return svg;
 }
-function scenarioTable(records,controls=true){let html='<table><thead><tr>'+["scenarioHeader","trajectory","wbc","crp","albumin","pgsga","extent","pointsLabel","predictionColumn","lowerColumn","upperColumn"].map((key,i)=>'<th'+(i>1?' class="number"':'')+'>'+t(key)+'</th>').join("")+(controls?'<th></th>':"")+'</tr></thead><tbody>';for(const record of records){const v=record.input;html+='<tr><td class="scenario-name">'+escapeText(label(record))+'</td><td>'+t(v.traj72?"highShort":"lowShort")+'</td><td class="number">'+formatNumber(v.Pre_WBC)+'</td><td class="number">'+formatNumber(v.POD3CRP)+'</td><td class="number">'+formatNumber(v.POD3ALB)+'</td><td class="number">'+escapeText(["<4","4–8","≥9"][v.PGSGA])+'</td><td class="number">'+t(v.Extent_of_resection?"partialShort":"totalShort")+'</td><td class="number">'+record.points.toFixed(1)+'</td><td class="number"><strong>'+record.probability.toFixed(3)+'</strong></td><td class="number">'+record.lower.toFixed(3)+'</td><td class="number">'+record.upper.toFixed(3)+'</td>'+(controls?'<td><button type="button" class="delete" data-delete="'+record.id+'" aria-label="'+escapeText(t("remove")+" "+label(record))+'">'+t("remove")+'</button></td>':"")+'</tr>';}return html+'</tbody></table>';}
+function scenarioTable(records,controls=true){let html='<table><thead><tr>'+["scenarioHeader","trajectory","wbc","crp","albumin","pgsga","extent","pointsLabel","predictionColumn","lowerColumn","upperColumn"].map((key,i)=>'<th'+(i>1?' class="number"':'')+'>'+t(key)+'</th>').join("")+(controls?'<th></th>':"")+'</tr></thead><tbody>';for(const record of records){const v=record.input;html+='<tr><td class="scenario-name">'+escapeText(label(record))+'</td><td>'+t(v.traj72?"highShort":"lowShort")+'</td><td class="number">'+formatNumber(v.Pre_WBC)+'</td><td class="number">'+formatNumber(v.POD3CRP)+'</td><td class="number">'+formatNumber(v.POD3ALB)+'</td><td class="number">'+escapeText(["<4","4–8","≥9"][v.PGSGA])+'</td><td class="number">'+t(v.Extent_of_resection?"partialShort":"totalShort")+'</td><td class="number">'+record.points.toFixed(1)+'</td><td class="number"><strong>'+record.probability.toFixed(3)+'</strong></td><td class="number">'+record.lower.toFixed(3)+'</td><td class="number">'+record.upper.toFixed(3)+'</td>'+(controls?'<td><button type="button" class="delete" data-delete="'+record.id+'" aria-label="'+escapeText(t("remove")+" "+label(record))+'">'+t("remove")+'</button></td>':"")+'</tr>';}const flagged=records.filter(r=>profileFlags(r.glucose).length);const histNotes=flagged.length?'<div class="history-notes">'+flagged.map(r=>'<p>'+escapeText(label(r)+' — '+profileFlags(r.glucose).join(" "))+'</p>').join('')+'</div>':"";return html+'</tbody></table>'+histNotes;}
 function pointScales(v){
  const b=model.coefficients,s=model.scoring.slope;
  const seq=(n,start,step)=>Array.from({length:n},(_,i)=>start+i*step);
@@ -291,10 +445,10 @@ function renderModel(){
 
 function renderHistory(){for(const prefix of ["","lower-"]){const container=$(prefix+"comparison-graph"),width=Math.max(320,Math.floor(container.clientWidth||800));container.innerHTML=buildSVG(history,width);$(prefix+"comparison-table").innerHTML=scenarioTable(history);$(prefix+"scenario-count").textContent=history.length?history.length+" "+(history.length===1&&lang==="en"?"scenario":t("scenarios")):"";}for(const id of ["svg-button","csv-button","print-button","clear-button"])$(id).disabled=history.length===0;}
 function setTab(tab,focus=false,pane="upper"){if(!["graph","table","model"].includes(tab))return;const lower=pane==="lower",selector=lower?"[data-lower-tab]":"[data-tab]",key=lower?"lowerTab":"tab",prefix=lower?"lower-panel-":"panel-";if(lower)lowerActiveTab=tab;else activeTab=tab;for(const button of document.querySelectorAll(selector)){const on=button.dataset[key]===tab;button.setAttribute("aria-selected",String(on));button.tabIndex=on?0:-1;$(prefix+button.dataset[key]).hidden=!on;if(on&&focus)button.focus();}if(tab==="graph")renderHistory();}
-function setLanguage(value){lang=value;document.documentElement.lang=lang==="zh"?"zh-CN":"en";document.title=lang==="zh"?"PIAI · 术后第3天动态列线图":"PIAI · POD3 dynamic nomogram";document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll("[data-option]").forEach(el=>el.textContent=t(el.dataset.option));document.querySelectorAll("[data-language]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.language===lang)));for(const field of continuous){const range=model.variables[field];$(field+"-help").textContent=t("range")+": "+formatNumber(range.min)+"–"+formatNumber(range.max);$(field).min=String(range.min);$(field).max=String(range.max);}for(let i=0;i<13;i++){const control=$("glucose-"+i);if(control){document.querySelector('label[for="glucose-'+i+'"]').textContent=glucoseDisplayLabel(i);control.setAttribute("aria-label",glucoseLabels[lang][i]+" glucose (mmol/L)");}}document.querySelectorAll("[data-glucose-day]").forEach(legend=>{legend.textContent=legend.dataset.glucoseDay==="0"?t("glucoseDay0"):"POD"+legend.dataset.glucoseDay;});const bounds=trajectoryBounds();$("glucose-range").textContent=t("glucoseRange")+": "+formatNumber(bounds.min)+"–"+formatNumber(bounds.max)+" mmol/L";$("trajectory-unavailable").textContent=t("autoUnavailable");$("cohort").innerHTML='<strong>'+model.cohort.n+'</strong> '+t("patients")+' &nbsp;·&nbsp; <strong>'+model.cohort.events+'</strong> '+t("events")+' &nbsp;·&nbsp; '+t("predictors");$("version").textContent=(lang==="zh"?"模型版本 ":"Model version ")+String(model.version);if(!$("glucose-error").hidden)$("glucose-error").textContent=t("glucoseRequired");clearErrors();renderCurrent();renderHistory();renderModel();renderTrajectoryStatus();renderGlucoseChart();}
+function setLanguage(value){lang=value;document.documentElement.lang=lang==="zh"?"zh-CN":"en";document.title=lang==="zh"?"PIAI · 术后第3天动态列线图":"PIAI · POD3 dynamic nomogram";document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll("[data-option]").forEach(el=>el.textContent=t(el.dataset.option));document.querySelectorAll("[data-language]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.language===lang)));for(const field of continuous){const range=model.variables[field];$(field+"-help").textContent=t("range")+": "+formatNumber(range.min)+"–"+formatNumber(range.max);$(field).min=String(range.min);$(field).max=String(range.max);}for(let i=0;i<13;i++){const control=$("glucose-"+i);if(control){document.querySelector('label[for="glucose-'+i+'"]').textContent=glucoseDisplayLabel(i);control.setAttribute("aria-label",glucoseLabels[lang][i]+" glucose (mmol/L)");}}document.querySelectorAll("[data-glucose-day]").forEach(legend=>{legend.textContent=legend.dataset.glucoseDay==="0"?t("glucoseDay0"):"POD"+legend.dataset.glucoseDay;});const bounds=trajectoryBounds();$("glucose-range").textContent=t("glucoseRange")+": "+formatNumber(bounds.min)+"–"+formatNumber(bounds.max)+" mmol/L";$("trajectory-unavailable").textContent=t("autoUnavailable");$("cohort").innerHTML='<strong>'+model.cohort.n+'</strong> '+t("patients")+' &nbsp;·&nbsp; <strong>'+model.cohort.events+'</strong> '+t("events")+' &nbsp;·&nbsp; '+t("predictors");$("version").textContent=(lang==="zh"?"模型版本 ":"Model version ")+String(model.version);if(!$("glucose-error").hidden)$("glucose-error").textContent=t($("glucose-error").dataset.key);clearErrors();renderCurrent();renderHistory();renderModel();renderTrajectoryStatus();renderGlucoseChart();}
 function toast(message){clearTimeout(toastTimer);$("toast").textContent=message;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,2600);}
 function download(filename,type,content){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function exportCSV(){if(!history.length){toast(t("exportEmpty"));return;}const glucoseHeader=["POD0_mean","POD1_reading1","POD1_reading2","POD1_reading3","POD1_reading4","POD2_reading1","POD2_reading2","POD2_reading3","POD2_reading4","POD3_reading1","POD3_reading2","POD3_reading3","POD3_reading4"],header=["Scenario","traj72","Pre_WBC_x10e9_per_L","POD3CRP_mg_per_L","POD3ALB_g_per_L","PGSGA_category_code","Extent_of_resection","Total_points","Predicted_probability","CI95_lower","CI95_upper","Trajectory_input_method","Posterior_probability_high",...glucoseHeader.map(x=>x+"_mmol_per_L")];const rows=history.map(r=>[label(r),r.input.traj72,r.input.Pre_WBC,r.input.POD3CRP,r.input.POD3ALB,r.input.PGSGA,r.input.Extent_of_resection?"Partial":"Total",r.points,r.probability,r.lower,r.upper,r.trajectoryMethod,r.posteriorHigh??"",...(r.glucose??Array(13).fill(""))]);const csv=[header,...rows].map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\r\n");download("PIAI_POD3_scenarios.csv","text/csv;charset=utf-8","\ufeff"+csv);}
+function exportCSV(){if(!history.length){toast(t("exportEmpty"));return;}const glucoseHeader=["POD0_mean","POD1_reading1","POD1_reading2","POD1_reading3","POD1_reading4","POD2_reading1","POD2_reading2","POD2_reading3","POD2_reading4","POD3_reading1","POD3_reading2","POD3_reading3","POD3_reading4"],header=["Scenario","traj72","Pre_WBC_x10e9_per_L","POD3CRP_mg_per_L","POD3ALB_g_per_L","PGSGA_category_code","Extent_of_resection","Total_points","Predicted_probability","CI95_lower","CI95_upper","Trajectory_input_method","Posterior_probability_high","Observed_glucose_count","Outside_study_range","Exploratory_partial",...glucoseHeader.map(x=>x+"_mmol_per_L")];const rows=history.map(r=>[label(r),r.input.traj72,r.input.Pre_WBC,r.input.POD3CRP,r.input.POD3ALB,r.input.PGSGA,r.input.Extent_of_resection?"Partial":"Total",r.points,r.probability,r.lower,r.upper,r.trajectoryMethod,r.posteriorHigh??"",r.observedCount??"",r.glucose?Number(r.outsideStudyRange):"",r.glucose?Number(r.observedCount<13):"",...(r.glucose??Array(13).fill("")).map(x=>x??"")]);const csv=[header,...rows].map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\r\n");download("PIAI_POD3_scenarios.csv","text/csv;charset=utf-8","\ufeff"+csv);}
 function renderPrintReport(){const records=history.length?history:(current&&!dirty?[{...current,id:0}]:[]);$("print-report").innerHTML='<h1>'+t("printTitle")+'</h1><div class="print-subtitle">'+t("printSub")+'</div><div class="print-current">'+model.cohort.n+' '+t("patients")+' · '+model.cohort.events+' '+t("events")+' · '+escapeText(String(model.version))+'</div>'+buildSVG(records,1100,true)+'<h2>'+t("tableTitle")+'</h2>'+scenarioTable(records,false)+'<p class="print-notes">'+t("tableKey")+'<br>'+t("ciNote")+'<br>'+t("research")+'</p>';}
 function bind(){
  $("prediction-form").addEventListener("submit",estimate);for(const field of fields)$(field).addEventListener("input",markDirty);$("reset-button").addEventListener("click",resetAll);
